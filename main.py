@@ -13,16 +13,21 @@ EXCUSE = (
 
 
 def output_path() -> Path:
-    if len(sys.argv) > 1:
+    if len(sys.argv) > 1 and sys.argv[1].strip():
         return Path(sys.argv[1])
-    return Path(os.environ.get("OUTPUT_PATH", "/output/entry.txt"))
+    env_path = os.environ.get("OUTPUT_PATH", "").strip()
+    return Path(env_path) if env_path else Path("/output/entry.txt")
 
 
 def main() -> None:
     assert 1 <= len(EXCUSE) <= 160, len(EXCUSE)
     assert "\n" not in EXCUSE and EXCUSE.strip()
     path = output_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
+    # The runner may hand us a path whose directory does not exist yet
+    # (a fresh /output, or a nested OUTPUT_PATH), so create it first
+    # instead of failing on the write.
+    if str(path.parent) not in ("", "."):
+        path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(EXCUSE + "\n", encoding="utf-8")
 
 
